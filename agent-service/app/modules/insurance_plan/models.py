@@ -4,9 +4,10 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import BigInteger, ForeignKey, Integer, Numeric, String, Text, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID as PG_UUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.common.models import Base, CreateAtMixin, UpdateAtMixin
+from app.modules.product.models import Product
 
 
 class InsurancePlan(Base, CreateAtMixin, UpdateAtMixin):
@@ -37,6 +38,14 @@ class InsurancePlan(Base, CreateAtMixin, UpdateAtMixin):
         String(30),
         default="uninsured",
         server_default="uninsured",
+    )
+
+    # 关联的方案项
+    items: Mapped[list["InsurancePlanItem"]] = relationship(
+        "InsurancePlanItem",
+        back_populates="plan",
+        cascade="all, delete-orphan",
+        order_by="InsurancePlanItem.priority",
     )
 
 
@@ -72,3 +81,12 @@ class InsurancePlanItem(Base, CreateAtMixin, UpdateAtMixin):
         default="uninsured",
         server_default="uninsured",
     )
+
+    # 反向关联
+    plan: Mapped["InsurancePlan"] = relationship(
+        "InsurancePlan",
+        back_populates="items",
+    )
+
+    # 推荐的保险产品（用于读取商品名称、险种等展示信息）
+    product: Mapped["Product"] = relationship("Product")

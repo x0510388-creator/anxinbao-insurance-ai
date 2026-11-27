@@ -1,6 +1,9 @@
 from decimal import Decimal
+from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.modules.insurance_plan.models import (
     InsurancePlan,
@@ -41,7 +44,7 @@ class InsurancePlanRepository:
         self.session.add(plan)
         await self.session.flush()
 
-        # 3.保存方案项
+        # 3.保存方案项（product_name/category 仅用于展示，不落库）
         plan_items = [
             InsurancePlanItem(
                 plan_id=plan.id,
@@ -54,3 +57,15 @@ class InsurancePlanRepository:
         ]
         self.session.add_all(plan_items)
         return plan
+
+    async def find_by_id(self, plan_id: UUID) -> InsurancePlan | None:
+        """根据 ID 查询保险方案（包含方案项及对应产品）"""
+        result = await self.session.execute(
+            select(InsurancePlan)
+            .where(InsurancePlan.id == plan_id)
+            .options(
+                selectinload(InsurancePlan.items)
+                .selectinload(InsurancePlanItem.product),
+            )
+        )
+        return result.scalar_one_or_none()

@@ -12,6 +12,8 @@ from app.modules.chat.router import router as chat_router
 from app.modules.product.router import router as product_router
 # 导入会话模块路由
 from app.modules.chat_thread.router import router as chat_thread_router
+# 导入保险方案模块路由
+from app.modules.insurance_plan.router import router as insurance_plan_router
 # 导入业务异常基类
 from app.core.exceptions import ApplicationError
 from app.infra.checkpointer import close_checkpointer, init_checkpointer
@@ -69,6 +71,7 @@ async def handle_application_error(
 app.include_router(chat_router)
 app.include_router(product_router)
 app.include_router(chat_thread_router)
+app.include_router(insurance_plan_router)
 
 # 健康检测接口
 @app.get("/health", summary="健康检测接口")
