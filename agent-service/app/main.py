@@ -1,6 +1,5 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from app.core.config import settings
 from app.core.logging import configure_logging, get_logger
@@ -15,22 +14,19 @@ from app.modules.product.router import router as product_router
 from app.modules.chat_thread.router import router as chat_thread_router
 # 导入业务异常基类
 from app.core.exceptions import ApplicationError
-# ========== 修改这里：删掉 init_insurance_agent，换成 init_insurance_advisor ==========
-from app.agents.insurance_advisor import init_insurance_advisor
 from app.infra.checkpointer import close_checkpointer, init_checkpointer
 from app.infra.database import check_database, close_database
+from app.agents.orchestrator import init_insurance_orchestrator
+from app.rag import close_rag
 
 configure_logging(settings.logging.level)
 logger = get_logger(__name__)
 
-from app.agents.orchestrator import init_insurance_orchestrator
 
 # 生命周期管理（预留）
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info(f"【{settings.app.name}】应用启动中...")
-    from app.infra.database import check_database, close_database
-    from app.rag import close_rag
     try:
         # 1.检查业务数据库连接
         await check_database()
