@@ -1,0 +1,36 @@
+from decimal import Decimal
+from sqlalchemy.ext.asyncio import AsyncSession
+from app.modules.product.repository import ProductRepository
+from app.modules.product.schemas import ProductResponse
+from app.modules.product.models import Product
+
+class ProductService:
+    def __init__(self, session: AsyncSession):
+        self.session = session
+        self.repository = ProductRepository(session)
+
+    async def list_products(
+        self,
+        category: str | None = None,
+    ) -> list[ProductResponse]:
+        product_models = await self.repository.find_by_category(category)
+        # 重点：加上 from_attributes=True
+        return [ProductResponse.model_validate(item, from_attributes=True) for item in product_models]
+
+    async def list_candidates(
+        self,
+        categories: list[str],
+        premium_min: Decimal | None,
+        limit_per_category: int,
+    ) -> list[ProductResponse]:
+        candidate_products: list[Product] = []
+
+        for category in dict.fromkeys(categories):
+            products = await self.repository.find_limited_by_category(
+                category=category,
+                premium_min=premium_min,
+                limit=limit_per_category,
+            )
+            candidate_products.extend(products)
+
+        return [ProductResponse.model_validate(item, from_attributes=True) for item in candidate_products]
